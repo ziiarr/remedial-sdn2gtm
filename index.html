@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Remedial Digital — SDN 2 Guntung Manggis</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #0d6efd;
+      --primary-dark: #1e4b7a;
+      --header-blue: #2b5885;
+      --bg-light: #eef2f6;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --danger: #dc3545;
+      --warning: #f59e0b;
+      --success: #198754;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { background: var(--bg-light); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+
+    .navbar {
+      background: var(--header-blue); color: white; padding: 12px 24px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 38px; height: 38px; background: white; color: var(--header-blue);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;
+    }
+    .brand h1 { font-size: 15px; font-weight: 700; }
+    .brand p { font-size: 11px; opacity: 0.85; }
+    .btn-top {
+      background: rgba(255,255,255,0.18); color: white; border: 1px solid rgba(255,255,255,0.35);
+      padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn-top:hover { background: rgba(255,255,255,0.3); }
+
+    .container { max-width: 1140px; width: 100%; margin: 20px auto; padding: 0 16px; flex: 1; }
+    .hidden { display: none !important; }
+    .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 4px 18px rgba(15,23,42,0.06); }
+
+    /* LOGIN NISN */
+    .login-box { max-width: 420px; margin: 36px auto; text-align: center; padding: 34px 28px; }
+    .login-box h2 { font-size: 22px; margin-bottom: 8px; color: #0f172a; }
+    .login-box p { font-size: 13.5px; color: var(--text-muted); margin-bottom: 22px; line-height: 1.5; }
+    .input-nisn {
+      width: 100%; padding: 13px 16px; font-size: 17px; font-weight: 700; text-align: center;
+      letter-spacing: 1.5px; border: 2px solid var(--border); border-radius: 10px; margin-bottom: 16px; outline: none;
+    }
+    .input-nisn:focus { border-color: var(--primary); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 18px; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover:not(:disabled) { background: #0b5ed7; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .btn-pill { width: 100%; border-radius: 999px; padding: 12px; font-size: 15px; }
+
+    /* DASHBOARD NILAI SISWA */
+    .student-banner {
+      background: linear-gradient(135deg, #2b5885, #1e3a5f); color: white;
+      border-radius: 12px; padding: 20px 24px; margin-bottom: 18px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .kkm-pill {
+      background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3);
+      padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 14px;
+    }
+    .grades-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px;
+    }
+    .grade-card {
+      background: white; border-radius: 10px; padding: 16px; border: 1.5px solid #e2e8f0;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .grade-card.below { border-left: 5px solid var(--danger); }
+    .grade-card.tuntas { border-left: 5px solid var(--success); }
+    .grade-card.pending-sync { border-left: 5px solid var(--warning); }
+    .score-big { font-size: 28px; font-weight: 800; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-bad { background: #fee2e2; color: #991b1b; }
+    .badge-wait { background: #fef3c7; color: #92400e; }
+
+    /* TAHAP BACA MATERI 3 MENIT */
+    .materi-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      padding-bottom: 14px; border-bottom: 1px solid #e2e8f0; margin-bottom: 16px;
+    }
+    .read-timer-box {
+      background: #fef2f2; color: var(--danger); border: 1.5px solid #fecaca;
+      padding: 8px 16px; border-radius: 8px; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums;
+    }
+    .read-timer-box.done { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .materi-body {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 20px; line-height: 1.75; font-size: 15.5px; margin-bottom: 18px;
+    }
+
+    /* KUIS 10 SOAL PG + PEMBAHASAN LANGSUNG */
+    .quiz-top {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+      padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;
+    }
+    .opt-btn {
+      display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left;
+      padding: 13px 16px; border: 1.5px solid var(--border); border-radius: 9px;
+      background: white; cursor: pointer; margin-bottom: 10px; font-size: 15px; transition: all 0.15s;
+    }
+    .opt-btn:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+    .opt-btn.selected { background: #eff6ff; border-color: var(--primary); }
+    .opt-btn.correct-ans { background: #dcfce7 !important; border-color: var(--success) !important; color: #14532d; font-weight: 600; }
+    .opt-btn.wrong-ans { background: #fee2e2 !important; border-color: var(--danger) !important; color: #7f1d1d; }
+    .feedback-box {
+      border-radius: 10px; padding: 16px; margin-top: 14px; line-height: 1.6; font-size: 14.5px;
+    }
+    .feedback-box.ok { background: #f0fdf4; border: 1.5px solid #86efac; color: #14532d; }
+    .feedback-box.err { background: #fef2f2; border: 1.5px solid #fca5a5; color: #7f1d1d; }
+
+    /* PANEL GURU */
+    .tabs { display: flex; gap: 8px; border-bottom: 2px solid #e2e8f0; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 10px 16px; border: none; background: transparent; font-weight: 700;
+      color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .form-control { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th, .data-table td { border: 1px solid #e2e8f0; padding: 9px 10px; text-align: left; }
+    .data-table th { background: #f1f5f9; }
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+      display: flex; align-items: center; justify-content: center; z-index: 200; padding: 16px;
+    }
+    .modal-box { background: white; border-radius: 12px; max-width: 440px; width: 100%; padding: 24px; }
+    @media (max-width: 768px) {
+      #tPanelSoal > div { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-logo">REM</div>
+      <div>
+        <h1>PORTAL REMEDIAL DIGITAL</h1>
+        <p>SD Negeri 2 Guntung Manggis — Kelas 5</p>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" id="btnSwitchTeacher" class="btn-top" onclick="openTeacherModal()">Menu Guru</button>
+      <button type="button" id="btnLogoutAll" class="btn-top hidden" onclick="location.reload()">Keluar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. LOGIN SISWA DENGAN NISN -->
+    <section id="secLogin" class="card login-box">
+      <h2>Masuk Portal Remedial</h2>
+      <p>Ketikkan nomor <strong>NISN</strong> kamu untuk melihat daftar nilai dan mengerjakan remedial bagi nilai di bawah KKM.</p>
+      <form onsubmit="handleStudentLogin(event)">
+        <input type="text" id="inpNisn" class="input-nisn" placeholder="Masukkan NISN..." required autocomplete="off" />
+        <button type="submit" id="btnLoginNisn" class="btn btn-primary btn-pill">Lihat Daftar Nilai Saya</button>
+      </form>
+    </section>
+
+    <!-- 2. DASHBOARD DAFTAR NILAI SISWA -->
+    <section id="secDashboard" class="hidden">
+      <div class="student-banner">
+        <div>
+          <div style="font-size:12px; opacity:0.85;">PESERTA DIDIK</div>
+          <h2 id="stNameDisplay" style="font-size:21px; margin:2px 0;">-</h2>
+          <div id="stMetaDisplay" style="font-size:13px; opacity:0.9;">-</div>
+        </div>
+        <div class="kkm-pill">Batas KKM: <span id="stKkmDisplay">75</span></div>
+      </div>
+
+      <div style="margin-bottom:12px; font-size:14px; color:#334155;">
+        Pilih mata pelajaran / TP yang bertanda <strong style="color:#dc3545;">Di Bawah KKM</strong> untuk mulai belajar materi dan mengerjakan 10 soal remedial:
+      </div>
+      <div id="gradesGrid" class="grades-grid"></div>
+    </section>
+
+    <!-- 3. TAHAP WAJIB BACA MATERI MINIMAL 3 MENIT -->
+    <section id="secMateri" class="card hidden">
+      <div class="materi-header">
+        <div>
+          <span class="badge badge-wait">TAHAP 1 DARI 2 • MEMBACA RINGKASAN MATERI</span>
+          <h2 id="matJudul" style="font-size:20px; margin-top:6px;">-</h2>
+        </div>
+        <div id="readTimerBox" class="read-timer-box">Waktu Baca: 03:00</div>
+      </div>
+
+      <div id="matImageWrap" class="hidden" style="margin-bottom:14px;">
+        <img id="matImageTag" src="" alt="Ilustrasi Materi" style="max-width:100%; max-height:260px; border-radius:8px; border:1px solid #cbd5e1;" />
+      </div>
+
+      <div id="matContent" class="materi-body"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <button type="button" class="btn" style="background:#e2e8f0;" onclick="backToDashboard()">← Kembali ke Daftar Nilai</button>
+        <button type="button" id="btnStartQuiz" class="btn btn-primary" disabled onclick="startRemedialQuiz()">
+          Tunggu Waktu Baca (03:00)...
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. TAHAP MENJAWAB 10 SOAL PG + PEMBAHASAN INSTAN -->
+    <section id="secQuiz" class="card hidden">
+      <div class="quiz-top">
+        <div>
+          <span style="font-size:12px; font-weight:700; color:var(--primary);" id="quizSubjectLabel">-</span>
+          <h3 style="font-size:17px;">Soal No. <span id="qCurrNum">1</span> dari <span id="qTotalNum">10</span></h3>
+        </div>
+        <div style="font-size:13px; font-weight:700; color:#166534;">
+          Benar Sementara: <span id="qLiveCorrect">0</span>
+        </div>
+      </div>
+
+      <div id="quizImgWrap" class="hidden" style="margin-bottom:12px;">
+        <img id="quizImgTag" src="" alt="Gambar Soal" style="max-width:100%; max-height:240px; border-radius:8px; border:1px solid #cbd5e1;" />
+      </div>
+
+      <div id="quizQuestionText" style="font-size:16px; font-weight:600; line-height:1.6; margin-bottom:16px;"></div>
+      <div id="quizOptionsList"></div>
+
+      <div id="quizFeedbackBox" class="feedback-box hidden"></div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button type="button" id="btnCheckAns" class="btn btn-primary" disabled onclick="checkCurrentAnswer()">
+          Periksa Jawaban
+        </button>
+        <button type="button" id="btnNextQuestion" class="btn btn-success hidden" onclick="nextQuestion()">
+          Soal Berikutnya →
+        </button>
+      </div>
+    </section>
+
+    <!-- 5. HASIL REMEDIAL & STATUS DATABASE SEMENTARA -->
+    <section id="secResult" class="card hidden" style="max-width:600px; margin:20px auto; text-align:center;">
+      <h2 id="resHeading" style="font-size:22px; margin-bottom:6px;">Hasil Remedial</h2>
+      <p id="resSub" style="font-size:13.5px; color:var(--text-muted); margin-bottom:18px;"></p>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px;">
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px;">
+          <div style="font-size:12px; color:#64748b;">Skor Murni Remedial</div>
+          <div id="resRawScore" style="font-size:28px; font-weight:800; color:#1e293b;">0</div>
+        </div>
+        <div style="background:#eff6ff; border:1px solid #93c5fd; border-radius:10px; padding:14px;">
+          <div style="font-size:12px; color:#1e40af;">Nilai Masuk Database Sementara</div>
+          <div id="resCappedScore" style="font-size:28px; font-weight:800; color:#0d6efd;">0</div>
+        </div>
+      </div>
+
+      <div id="resMessageBox" style="padding:14px; border-radius:9px; font-size:14px; line-height:1.55; margin-bottom:20px;"></div>
+
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+        <button type="button" id="btnRetryRemedial" class="btn btn-primary hidden" onclick="retrySameRemedial()">
+          ↻ Kerjakan Ulang Remedial
+        </button>
+        <button type="button" class="btn" style="background:#e2e8f0;" onclick="refreshStudentAfterQuiz()">
+          Kembali ke Daftar Nilai
+        </button>
+      </div>
+    </section>
+
+    <!-- 6. MENU GURU: KKM, MONITOR, SINKRON, DATA NISN, & IMPORT EXCEL -->
+    <section id="secTeacher" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <div>
+          <h2 style="font-size:20px; color:var(--primary-dark);">Panel Guru — Manajemen Remedial &amp; Sinkronisasi Nilai</h2>
+          <p style="font-size:12.5px; color:var(--text-muted);">Terhubung langsung ke <strong>Buku Nilai Terpadu Kelas 5</strong></p>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="loadTeacherDashboard()">↻ Segarkan Data</button>
+      </div>
+
+      <!-- PENGATURAN KKM & DURASI -->
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:16px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:14px; align-items:end;">
+        <div>
+          <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Batas KKM Aktif</label>
+          <input type="number" id="tSetKkm" class="form-control" style="width:110px; font-weight:700;" min="1" max="100" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Waktu Baca Materi (Detik)</label>
+          <input type="number" id="tSetDurasi" class="form-control" style="width:140px;" min="10" max="900" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Jumlah Soal PG</label>
+          <input type="number" id="tSetJumlah" class="form-control" style="width:110px;" min="1" max="50" />
+        </div>
+        <button type="button" class="btn btn-success" onclick="saveTeacherSettings()">💾 Simpan Aturan KKM</button>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tTabMonitor" onclick="switchTeacherTab('Monitor')">📊 Monitor &amp; Sinkron Nilai</button>
+        <button type="button" class="tab-btn" id="tTabSiswa" onclick="switchTeacherTab('Siswa')">👥 Data Siswa &amp; NISN</button>
+        <button type="button" class="tab-btn" id="tTabSoal" onclick="switchTeacherTab('Soal')">📥 Import Soal Excel &amp; Materi</button>
+      </div>
+
+      <!-- TAB 1: MONITOR NILAI & SINKRONISASI -->
+      <div id="tPanelMonitor">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <select id="tFilterMapel" class="form-control" onchange="populateTeacherTpFilter(); renderTeacherRecords();">
+              <option value="ALL">Semua Mata Pelajaran</option>
+            </select>
+            <select id="tFilterTp" class="form-control" onchange="renderTeacherRecords()">
+              <option value="ALL">Semua Kolom TP / Penilaian</option>
+            </select>
+            <select id="tFilterStatus" class="form-control" onchange="renderTeacherRecords()">
+              <option value="BELOW_KKM">Hanya Nilai Di Bawah KKM</option>
+              <option value="READY_SYNC">Siap Sinkron (Lulus / Menyerah)</option>
+              <option value="ALL">Semua Nilai Siswa</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-success" onclick="syncFilteredToMaster()">
+            🔄 Sinkron ke Database Asli (Hanya Nilai &lt; KKM)
+          </button>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>NISN</th>
+                <th>Nama Siswa</th>
+                <th>Mapel</th>
+                <th>TP / Penilaian</th>
+                <th>Nilai Asli</th>
+                <th>Database Sementara</th>
+                <th>Status</th>
+                <th>Aksi Guru</th>
+              </tr>
+            </thead>
+            <tbody id="tRecordsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: KELOLA DATA SISWA & INPUT NISN -->
+      <div id="tPanelSiswa" class="hidden">
+        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:14px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="font-size:13px; color:#1e3a8a; line-height:1.5;">
+            Isi nomor <strong>NISN</strong> masing-masing siswa di bawah ini (atau isi langsung di tab <code>Data Siswa</code> pada Google Sheets), lalu klik tombol <strong>Simpan Semua NISN</strong> agar siswa dapat login.
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <label class="btn btn-warn" style="cursor:pointer;">
+              📄 Impor NISN dari Excel
+              <input type="file" accept=".xlsx,.xls" style="display:none;" onchange="importNisnFromExcel(event)" />
+            </label>
+            <button type="button" id="btnSaveAllNisn" class="btn btn-success" onclick="saveAllStudentNisn()">
+              💾 Simpan Semua NISN
+            </button>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:50px;">No</th>
+                <th>Nama Lengkap Siswa (Tab Data Siswa)</th>
+                <th style="width:120px;">Kelas</th>
+                <th style="width:220px;">Nomor NISN (Untuk Login)</th>
+              </tr>
+            </thead>
+            <tbody id="tStudentsNisnBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: IMPORT SOAL EXCEL & INPUT MATERI -->
+      <div id="tPanelSoal" class="hidden">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px;">
+          <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h3 style="font-size:16px;">Import 10+ Soal PG (.xlsx)</h3>
+              <button type="button" class="btn btn-warn" style="padding:6px 10px; font-size:12px;" onclick="downloadRemedialTemplate()">📄 Template Excel</button>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label style="font-size:12px; font-weight:700;">Mata Pelajaran Tujuan</label>
+              <select id="impMapel" class="form-control" style="width:100%;" onchange="populateImpTp()"></select>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label style="font-size:12px; font-weight:700;">Kolom TP / Penilaian</label>
+              <select id="impTp" class="form-control" style="width:100%;"></select>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label style="font-size:12px; font-weight:700;">Mode Import</label>
+              <select id="impMode" class="form-control" style="width:100%;">
+                <option value="APPEND">Tambah ke Bank Soal</option>
+                <option value="REPLACE">Ganti Soal Lama pada Mapel &amp; TP Ini</option>
+              </select>
+            </div>
+            <div style="margin-bottom:12px;">
+              <label style="font-size:12px; font-weight:700;">Pilih File Excel (.xlsx)</label>
+              <input type="file" id="impFile" accept=".xlsx,.xls" class="form-control" style="width:100%;" onchange="previewExcelRemedial(event)" />
+            </div>
+            <div id="impPreviewInfo" style="font-size:13px; font-weight:700; margin-bottom:10px; color:#166534;"></div>
+            <button type="button" id="btnDoImport" class="btn btn-primary" style="width:100%;" disabled onclick="submitImportSoal()">
+              ✔ Simpan Soal ke Bank_Soal_Remedial
+            </button>
+          </div>
+
+          <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:18px;">
+            <h3 style="font-size:16px; margin-bottom:12px;">Input Ringkasan Materi (Bacaan 3 Menit)</h3>
+            <div style="margin-bottom:10px;">
+              <label style="font-size:12px; font-weight:700;">Mata Pelajaran</label>
+              <select id="matMapelSel" class="form-control" style="width:100%;" onchange="populateMatTp()"></select>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label style="font-size:12px; font-weight:700;">Kolom TP / Penilaian</label>
+              <select id="matTpSel" class="form-control" style="width:100%;"></select>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label style="font-size:12px; font-weight:700;">Judul Ringkasan Materi</label>
+              <input type="text" id="matJudulInp" class="form-control" style="width:100%;" placeholder="Contoh: Ringkasan Pecahan Senilai" />
+            </div>
+            <div style="margin-bottom:10px;">
+              <label style="font-size:12px; font-weight:700;">Isi Ringkasan Materi</label>
+              <textarea id="matRingkasanInp" class="form-control" rows="5" style="width:100%;" placeholder="Tulis poin-poin penting materi agar siswa belajar sebelum menjawab soal..."></textarea>
+            </div>
+            <button type="button" class="btn btn-success" style="width:100%;" onclick="saveMateriFromTeacher()">
+              💾 Simpan Ringkasan Materi
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL LOGIN GURU -->
+  <div id="modalTeacher" class="overlay hidden" onclick="if(event.target===this) closeTeacherModal()">
+    <div class="modal-box">
+      <h3 style="margin-bottom:8px;">Login Menu Guru</h3>
+      <p style="font-size:13px; color:#64748b; margin-bottom:14px;">Masukkan password guru (default: <code>guru123</code>)</p>
+      <form onsubmit="submitTeacherLogin(event)">
+        <input type="password" id="inpTeacherPass" class="form-control" style="width:100%; margin-bottom:14px;" placeholder="Password Guru..." required />
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn" style="background:#e2e8f0;" onclick="closeTeacherModal()">Batal</button>
+          <button type="submit" class="btn btn-primary">Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const GAS_REMEDIAL_URL = "https://script.google.com/macros/s/AKfycbycQ9MO_7SuCafgai3Dmmej9bghs6pVzctRd3Z3oreLGtYTIkz8tteqmUG4e1zI47fAkQ/exec";
+
+    let studentState = {
+      profile: null,
+      settings: { kkm: 75, durasiBaca: 180, jumlahSoal: 10 },
+      grades: [],
+      selectedGrade: null,
+      questions: [],
+      currentIndex: 0,
+      selectedOption: "",
+      answerLocked: false,
+      answers: {},
+      correctCount: 0
+    };
+
+    let readTimer = null;
+    let teacherPass = "";
+    let teacherCache = { settings: {}, students: [], mapelList: [], records: [] };
+    let parsedImportSoal = [];
+
+    function apiJsonp(paramsObj) {
+      return new Promise((resolve, reject) => {
+        const cb = "__remCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const query = new URLSearchParams({ ...paramsObj, callback: cb }).toString();
+        const sc = document.createElement("script");
+        window[cb] = (data) => {
+          delete window[cb];
+          sc.remove();
+          resolve(data);
+        };
+        sc.onerror = () => {
+          delete window[cb];
+          sc.remove();
+          reject(new Error("Gagal terhubung ke server Apps Script."));
+        };
+        sc.src = `${GAS_REMEDIAL_URL}?${query}`;
+        document.body.appendChild(sc);
+      });
+    }
+
+    async function apiGet(params) {
+      try {
+        const res = await fetch(`${GAS_REMEDIAL_URL}?${new URLSearchParams(params).toString()}`, { redirect: "follow" });
+        return await res.json();
+      } catch (e) {
+        return await apiJsonp(params);
+      }
+    }
+
+    async function apiPost(payload) {
+      try {
+        const res = await fetch(GAS_REMEDIAL_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          redirect: "follow",
+          body: JSON.stringify(payload)
+        });
+        return await res.json();
+      } catch (e) {
+        return await apiJsonp({ action: payload.action, data: JSON.stringify(payload) });
+      }
+    }
+
+    function showOnlySection(id) {
+      ["secLogin", "secDashboard", "secMateri", "secQuiz", "secResult", "secTeacher"].forEach(s => {
+        document.getElementById(s).classList.add("hidden");
+      });
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 1. LOGIN SISWA & DASHBOARD DAFTAR NILAI
+    // =========================================================================
+    async function handleStudentLogin(e) {
+      e.preventDefault();
+      const nisn = document.getElementById("inpNisn").value.trim();
+      const btn = document.getElementById("btnLoginNisn");
+      btn.disabled = true;
+      btn.textContent = "Memuat Nilai...";
+
+      try {
+        const res = await apiGet({ action: "studentLogin", nisn: nisn });
+        if (res.status !== "success") {
+          alert(res.message || "NISN tidak ditemukan.");
+          return;
+        }
+        studentState.profile = res.student;
+        studentState.settings = res.settings;
+        studentState.grades = res.grades || [];
+
+        document.getElementById("btnSwitchTeacher").classList.add("hidden");
+        document.getElementById("btnLogoutAll").classList.remove("hidden");
+        renderStudentDashboard();
+      } catch (err) {
+        alert("Kesalahan koneksi: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Lihat Daftar Nilai Saya";
+      }
+    }
+
+    function renderStudentDashboard() {
+      const st = studentState.profile;
+      const kkm = studentState.settings.kkm;
+      document.getElementById("stNameDisplay").textContent = st.nama.toUpperCase();
+      document.getElementById("stMetaDisplay").textContent = `NISN: ${st.nisn} • ${st.kelas}`;
+      document.getElementById("stKkmDisplay").textContent = kkm;
+
+      const grid = document.getElementById("gradesGrid");
+      if (studentState.grades.length === 0) {
+        grid.innerHTML = `<div class="card" style="grid-column:1/-1;">Belum ada data nilai yang tercatat untuk NISN ini.</div>`;
+        showOnlySection("secDashboard");
+        return;
+      }
+
+      grid.innerHTML = studentState.grades.map((g, idx) => {
+        let cardCls = "tuntas";
+        let badgeHtml = `<span class="badge badge-ok">✓ Tuntas (≥ KKM)</span>`;
+        let actionHtml = `<div style="font-size:12px; color:#166534; font-weight:600;">Tidak perlu remedial</div>`;
+
+        if (g.isBelowKKM) {
+          if (g.statusLabel === "MENYERAH_GURU") {
+            cardCls = "pending-sync";
+            badgeHtml = `<span class="badge badge-wait">Ditutup oleh Guru</span>`;
+            actionHtml = `<div style="font-size:12px; color:#92400e;">Status remedial telah dikonfirmasi guru.</div>`;
+          } else if (g.statusLabel === "LULUS_SEMENTARA") {
+            cardCls = "pending-sync";
+            badgeHtml = `<span class="badge badge-wait">Lulus Remedial (Nilai: ${g.staging.nilaiTerkunci})</span>`;
+            actionHtml = `<div style="font-size:12px; color:#92400e; font-weight:600;">Menunggu sinkronisasi guru ke buku nilai asli.</div>`;
+          } else {
+            cardCls = "below";
+            const percobaanTxt = g.staging ? ` (Percobaan ke-${g.staging.percobaan}, skor terakhir: ${g.staging.skorMurni})` : "";
+            badgeHtml = `<span class="badge badge-bad">Di Bawah KKM (&lt; ${kkm})${percobaanTxt}</span>`;
+            actionHtml = g.jumlahSoalTersedia > 0
+              ? `<button type="button" class="btn btn-primary" style="width:100%;" onclick="openMateriStage(${idx})">📖 Mulai Remedial</button>`
+              : `<button type="button" class="btn" style="width:100%; background:#e2e8f0;" disabled>Soal Belum Tersedia</button>`;
+          }
+        }
+
+        return `
+          <div class="grade-card ${cardCls}">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <div style="font-size:12px; font-weight:700; color:#64748b;">${g.mapel}</div>
+                  <div style="font-size:16px; font-weight:800; color:#0f172a;">${g.tp}</div>
+                </div>
+                <div class="score-big" style="color:${g.isBelowKKM ? '#dc3545' : '#198754'};">${g.nilaiAsli}</div>
+              </div>
+              <div style="margin-top:8px;">${badgeHtml}</div>
+            </div>
+            <div>${actionHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      showOnlySection("secDashboard");
+    }
+
+    // =========================================================================
+    // 2. TAHAP BACA MATERI MINIMAL 3 MENIT
+    // =========================================================================
+    async function openMateriStage(gradeIdx) {
+      const g = studentState.grades[gradeIdx];
+      studentState.selectedGrade = g;
+
+      try {
+        const res = await apiGet({
+          action: "getRemedialSession",
+          nisn: studentState.profile.nisn,
+          mapel: g.mapel,
+          tp: g.tp
+        });
+
+        if (res.status !== "success") {
+          alert(res.message || "Gagal memuat materi & soal.");
+          return;
+        }
+
+        studentState.questions = res.questions;
+        const durasiDetik = Number(res.durasiBaca) || 180;
+
+        document.getElementById("matJudul").textContent = res.materi.judul;
+        document.getElementById("matContent").innerHTML = String(res.materi.ringkasan || "").replace(/\n/g, "<br>");
+
+        const imgWrap = document.getElementById("matImageWrap");
+        if (res.materi.gambar) {
+          document.getElementById("matImageTag").src = res.materi.gambar;
+          imgWrap.classList.remove("hidden");
+        } else {
+          imgWrap.classList.add("hidden");
+        }
+
+        showOnlySection("secMateri");
+        startReadingCountdown(durasiDetik);
+      } catch (err) {
+        alert("Kesalahan koneksi: " + err.message);
+      }
+    }
+
+    function startReadingCountdown(seconds) {
+      clearInterval(readTimer);
+      const endTime = Date.now() + seconds * 1000;
+      const box = document.getElementById("readTimerBox");
+      const btn = document.getElementById("btnStartQuiz");
+      box.classList.remove("done");
+      btn.disabled = true;
+
+      const tick = () => {
+        const rem = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+        const m = String(Math.floor(rem / 60)).padStart(2, "0");
+        const s = String(rem % 60).padStart(2, "0");
+
+        if (rem > 0) {
+          box.textContent = `Wajib Baca: ${m}:${s}`;
+          btn.textContent = `Tunggu Waktu Baca (${m}:${s})...`;
+        } else {
+          clearInterval(readTimer);
+          box.textContent = "✓ Waktu Baca Selesai";
+          box.classList.add("done");
+          btn.disabled = false;
+          btn.textContent = "Lanjut Kerjakan 10 Soal Remedial →";
+        }
+      };
+
+      tick();
+      readTimer = setInterval(tick, 1000);
+    }
+
+    function backToDashboard() {
+      clearInterval(readTimer);
+      renderStudentDashboard();
+    }
+
+    // =========================================================================
+    // 3. KUIS 10 SOAL PG + PEMBAHASAN LANGSUNG
+    // =========================================================================
+    function startRemedialQuiz() {
+      studentState.currentIndex = 0;
+      studentState.answers = {};
+      studentState.correctCount = 0;
+      document.getElementById("quizSubjectLabel").textContent =
+        `${studentState.selectedGrade.mapel} — ${studentState.selectedGrade.tp}`;
+      document.getElementById("qTotalNum").textContent = studentState.questions.length;
+      document.getElementById("qLiveCorrect").textContent = "0";
+      showOnlySection("secQuiz");
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const q = studentState.questions[studentState.currentIndex];
+      studentState.selectedOption = "";
+      studentState.answerLocked = false;
+
+      document.getElementById("qCurrNum").textContent = studentState.currentIndex + 1;
+      document.getElementById("quizQuestionText").innerHTML = q.pertanyaan;
+
+      const imgWrap = document.getElementById("quizImgWrap");
+      if (q.gambar) {
+        document.getElementById("quizImgTag").src = q.gambar;
+        imgWrap.classList.remove("hidden");
+      } else {
+        imgWrap.classList.add("hidden");
+      }
+
+      const list = document.getElementById("quizOptionsList");
+      list.innerHTML = "";
+      ["A", "B", "C", "D"].forEach(key => {
+        if (!q.opsi[key]) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "opt-btn";
+        btn.dataset.key = key;
+        btn.innerHTML = `<strong style="min-width:22px;">${key}.</strong><span>${q.opsi[key]}</span>`;
+        btn.onclick = () => {
+          if (studentState.answerLocked) return;
+          studentState.selectedOption = key;
+          document.querySelectorAll(".opt-btn").forEach(b => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          document.getElementById("btnCheckAns").disabled = false;
+        };
+        list.appendChild(btn);
+      });
+
+      document.getElementById("quizFeedbackBox").classList.add("hidden");
+      const btnCheck = document.getElementById("btnCheckAns");
+      btnCheck.classList.remove("hidden");
+      btnCheck.disabled = true;
+      btnCheck.textContent = "Periksa Jawaban";
+
+      const btnNext = document.getElementById("btnNextQuestion");
+      btnNext.classList.add("hidden");
+      btnNext.textContent = (studentState.currentIndex === studentState.questions.length - 1)
+        ? "Lihat Hasil Remedial ✓"
+        : "Soal Berikutnya →";
+    }
+
+    async function checkCurrentAnswer() {
+      if (!studentState.selectedOption || studentState.answerLocked) return;
+      const q = studentState.questions[studentState.currentIndex];
+      const btnCheck = document.getElementById("btnCheckAns");
+      btnCheck.disabled = true;
+      btnCheck.textContent = "Memeriksa...";
+
+      try {
+        const res = await apiGet({
+          action: "checkAnswer",
+          soalId: q.id,
+          jawaban: studentState.selectedOption
+        });
+
+        if (res.status !== "success") {
+          alert(res.message || "Gagal memeriksa jawaban.");
+          btnCheck.disabled = false;
+          return;
+        }
+
+        studentState.answerLocked = true;
+        studentState.answers[q.id] = studentState.selectedOption;
+        if (res.isCorrect) {
+          studentState.correctCount++;
+          document.getElementById("qLiveCorrect").textContent = studentState.correctCount;
+        }
+
+        document.querySelectorAll(".opt-btn").forEach(b => {
+          b.disabled = true;
+          const k = b.dataset.key;
+          if (k === res.kunci) b.classList.add("correct-ans");
+          else if (k === studentState.selectedOption && !res.isCorrect) b.classList.add("wrong-ans");
+        });
+
+        const fb = document.getElementById("quizFeedbackBox");
+        fb.className = `feedback-box ${res.isCorrect ? "ok" : "err"}`;
+        fb.innerHTML = `
+          <div style="font-weight:800; margin-bottom:4px;">
+            ${res.isCorrect ? "✅ Jawaban Kamu Benar!" : `❌ Jawaban Kurang Tepat (Kunci Jawaban: ${res.kunci})`}
+          </div>
+          <div><strong>Penjelasan:</strong> ${res.pembahasan}</div>
+        `;
+        fb.classList.remove("hidden");
+
+        btnCheck.classList.add("hidden");
+        document.getElementById("btnNextQuestion").classList.remove("hidden");
+      } catch (err) {
+        alert("Kesalahan koneksi: " + err.message);
+        btnCheck.disabled = false;
+      }
+    }
+
+    async function nextQuestion() {
+      if (studentState.currentIndex < studentState.questions.length - 1) {
+        studentState.currentIndex++;
+        renderQuizQuestion();
+      } else {
+        await submitRemedialFinished();
+      }
+    }
+
+    async function submitRemedialFinished() {
+      const g = studentState.selectedGrade;
+      const payload = {
+        action: "submitRemedialAttempt",
+        nisn: studentState.profile.nisn,
+        nama: studentState.profile.nama,
+        kelas: studentState.profile.kelas,
+        mapel: g.mapel,
+        tp: g.tp,
+        nilaiAsli: g.nilaiAsli,
+        questionIds: studentState.questions.map(q => q.id),
+        answers: studentState.answers
+      };
+
+      try {
+        const res = await apiPost(payload);
+        if (res.status !== "success") {
+          alert(res.message || "Gagal menyimpan hasil remedial.");
+          return;
+        }
+
+        document.getElementById("resSub").textContent =
+          `${g.mapel} (${g.tp}) • Benar ${res.benarCount} dari ${res.totalSoal} soal • Percobaan ke-${res.percobaanKe}`;
+        document.getElementById("resRawScore").textContent = res.skorMurni;
+        document.getElementById("resCappedScore").textContent = res.nilaiTerkunci;
+
+        const msgBox = document.getElementById("resMessageBox");
+        const btnRetry = document.getElementById("btnRetryRemedial");
+
+        if (res.lulusKKM) {
+          document.getElementById("resHeading").textContent = "🎉 Selamat, Remedial Tuntas!";
+          msgBox.style.background = "#dcfce7";
+          msgBox.style.color = "#14532d";
+          msgBox.innerHTML = `Skor murni kamu <strong>${res.skorMurni}</strong> (sudah mencapai KKM <strong>${res.kkm}</strong>). Sesuai aturan penilaian, nilai maksimal yang tercatat di database sementara adalah <strong>${res.nilaiTerkunci}</strong> dan menunggu sinkronisasi oleh guru.`;
+          btnRetry.classList.add("hidden");
+        } else {
+          document.getElementById("resHeading").textContent = "Belum Mencapai KKM";
+          msgBox.style.background = "#fee2e2";
+          msgBox.style.color = "#7f1d1d";
+          msgBox.innerHTML = `Skor kamu <strong>${res.skorMurni}</strong>, masih di bawah KKM (<strong>${res.kkm}</strong>). Pelajari kembali ringkasan materi lalu kerjakan ulang remedial.`;
+          btnRetry.classList.remove("hidden");
+        }
+
+        showOnlySection("secResult");
+      } catch (err) {
+        alert("Gagal mengirim hasil: " + err.message);
+      }
+    }
+
+    function retrySameRemedial() {
+      const idx = studentState.grades.findIndex(
+        x => x.mapel === studentState.selectedGrade.mapel && x.tp === studentState.selectedGrade.tp
+      );
+      if (idx !== -1) openMateriStage(idx);
+    }
+
+    async function refreshStudentAfterQuiz() {
+      const res = await apiGet({ action: "studentLogin", nisn: studentState.profile.nisn });
+      if (res.status === "success") {
+        studentState.grades = res.grades || [];
+      }
+      renderStudentDashboard();
+    }
+
+    // =========================================================================
+    // 4. MENU GURU: KKM, MONITOR, DATA NISN, SINKRON & IMPORT EXCEL
+    // =========================================================================
+    function openTeacherModal() {
+      document.getElementById("inpTeacherPass").value = "";
+      document.getElementById("modalTeacher").classList.remove("hidden");
+    }
+    function closeTeacherModal() {
+      document.getElementById("modalTeacher").classList.add("hidden");
+    }
+
+    async function submitTeacherLogin(e) {
+      e.preventDefault();
+      teacherPass = document.getElementById("inpTeacherPass").value.trim();
+      const ok = await loadTeacherDashboard();
+      if (ok) {
+        closeTeacherModal();
+        document.getElementById("btnSwitchTeacher").classList.add("hidden");
+        document.getElementById("btnLogoutAll").classList.remove("hidden");
+      }
+    }
+
+    async function loadTeacherDashboard() {
+      try {
+        const res = await apiGet({ action: "teacherLogin", password: teacherPass });
+        if (res.status !== "success") {
+          alert(res.message || "Password guru salah.");
+          return false;
+        }
+        teacherCache = res;
+        document.getElementById("tSetKkm").value = res.settings.kkm;
+        document.getElementById("tSetDurasi").value = res.settings.durasiBaca;
+        document.getElementById("tSetJumlah").value = res.settings.jumlahSoal;
+
+        const mapels = res.mapelList || [];
+        const optHtml = mapels.map(m => `<option value="${m.nama}">${m.nama}</option>`).join("");
+
+        document.getElementById("tFilterMapel").innerHTML = `<option value="ALL">Semua Mata Pelajaran</option>` + optHtml;
+        document.getElementById("impMapel").innerHTML = optHtml;
+        document.getElementById("matMapelSel").innerHTML = optHtml;
+
+        populateTeacherTpFilter();
+        populateImpTp();
+        populateMatTp();
+        renderTeacherRecords();
+        renderStudentsNisnTable();
+        showOnlySection("secTeacher");
+        return true;
+      } catch (err) {
+        alert("Gagal memuat panel guru: " + err.message);
+        return false;
+      }
+    }
+
+    function switchTeacherTab(name) {
+      ["Monitor", "Siswa", "Soal"].forEach(t => {
+        document.getElementById("tTab" + t).classList.toggle("active", t === name);
+        document.getElementById("tPanel" + t).classList.toggle("hidden", t !== name);
+      });
+    }
+
+    function renderStudentsNisnTable() {
+      const tbody = document.getElementById("tStudentsNisnBody");
+      const list = teacherCache.students || [];
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Tidak ada data siswa ditemukan di tab 'Data Siswa'.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((s, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${s.nama}</strong></td>
+          <td>${s.kelas}</td>
+          <td>
+            <input type="text" class="form-control nisn-edit-inp" data-row="${s.rowIndex}" data-nama="${s.nama.toUpperCase()}"
+              value="${s.nisn || ""}" placeholder="Ketik NISN..." style="width:100%; font-weight:700;" />
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function importNisnFromExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+        const lookup = {};
+        rows.forEach(r => {
+          const nama = String(r["Nama"] || r["Nama Siswa"] || r["Nama Lengkap"] || "").trim().toUpperCase();
+          const nisn = String(r["NISN"] || r["nisn"] || "").trim();
+          if (nama && nisn) lookup[nama] = nisn;
+        });
+
+        let matched = 0;
+        document.querySelectorAll(".nisn-edit-inp").forEach(inp => {
+          const stName = inp.dataset.nama;
+          if (lookup[stName]) {
+            inp.value = lookup[stName];
+            matched++;
+          }
+        });
+        alert(`Berhasil mencocokkan ${matched} NISN dari Excel. Klik "Simpan Semua NISN" untuk menyimpan ke spreadsheet.`);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function saveAllStudentNisn() {
+      const inputs = Array.from(document.querySelectorAll(".nisn-edit-inp"));
+      const updates = inputs.map(inp => ({
+        rowIndex: Number(inp.dataset.row),
+        nisn: inp.value.trim()
+      }));
+
+      const btn = document.getElementById("btnSaveAllNisn");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan NISN...";
+
+      try {
+        const res = await apiPost({
+          action: "saveStudentNisnBatch",
+          password: teacherPass,
+          updates: updates
+        });
+        alert(res.message || "Selesai.");
+        loadTeacherDashboard();
+      } catch (err) {
+        alert("Gagal menyimpan NISN: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "💾 Simpan Semua NISN";
+      }
+    }
+
+    function populateTeacherTpFilter() {
+      const mName = document.getElementById("tFilterMapel").value;
+      const sel = document.getElementById("tFilterTp");
+      const found = (teacherCache.mapelList || []).find(m => m.nama === mName);
+      if (!found) {
+        sel.innerHTML = `<option value="ALL">Semua Kolom TP / Penilaian</option>`;
+        return;
+      }
+      sel.innerHTML = `<option value="ALL">Semua Kolom TP / Penilaian</option>` +
+        found.tpList.map(tp => `<option value="${tp}">${tp}</option>`).join("");
+    }
+
+    function populateImpTp() {
+      const mName = document.getElementById("impMapel").value;
+      const found = (teacherCache.mapelList || []).find(m => m.nama === mName);
+      document.getElementById("impTp").innerHTML = found
+        ? found.tpList.map(tp => `<option value="${tp}">${tp}</option>`).join("")
+        : "";
+    }
+
+    function populateMatTp() {
+      const mName = document.getElementById("matMapelSel").value;
+      const found = (teacherCache.mapelList || []).find(m => m.nama === mName);
+      document.getElementById("matTpSel").innerHTML = found
+        ? found.tpList.map(tp => `<option value="${tp}">${tp}</option>`).join("")
+        : "";
+    }
+
+    async function saveTeacherSettings() {
+      const kkm = document.getElementById("tSetKkm").value;
+      const durasi = document.getElementById("tSetDurasi").value;
+      const jumlah = document.getElementById("tSetJumlah").value;
+
+      const res = await apiGet({
+        action: "updateSettings",
+        password: teacherPass,
+        kkm: kkm,
+        durasiBaca: durasi,
+        jumlahSoal: jumlah
+      });
+      if (res.status === "success") {
+        alert("✅ " + res.message);
+        loadTeacherDashboard();
+      } else {
+        alert(res.message);
+      }
+    }
+
+    function renderTeacherRecords() {
+      const fMapel = document.getElementById("tFilterMapel").value;
+      const fTp = document.getElementById("tFilterTp").value;
+      const fStatus = document.getElementById("tFilterStatus").value;
+      const kkm = Number(teacherCache.settings.kkm) || 75;
+
+      const filtered = (teacherCache.records || []).filter(r => {
+        if (fMapel !== "ALL" && r.mapel !== fMapel) return false;
+        if (fTp !== "ALL" && r.tp !== fTp) return false;
+        if (fStatus === "BELOW_KKM" && r.nilaiAsli >= kkm) return false;
+        if (fStatus === "READY_SYNC") {
+          if (r.nilaiAsli >= kkm || !r.staging) return false;
+          if (r.staging.statusRemedial !== "LULUS_KKM" && r.staging.statusRemedial !== "MENYERAH") return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("tRecordsBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">Tidak ada data nilai pada filter ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const stgText = r.staging
+          ? `<strong>${r.staging.nilaiTerkunci}</strong> <small style="color:#64748b;">(murni: ${r.staging.skorMurni}, ${r.staging.percobaanKe}x)</small>`
+          : `<span style="color:#94a3b8;">Belum ada</span>`;
+
+        let statusBadge = `<span class="badge badge-ok">Tuntas</span>`;
+        if (r.nilaiAsli < kkm) {
+          if (r.staging && r.staging.statusRemedial === "LULUS_KKM") {
+            statusBadge = `<span class="badge badge-wait">Lulus (${r.staging.statusSync})</span>`;
+          } else if (r.staging && r.staging.statusRemedial === "MENYERAH") {
+            statusBadge = `<span class="badge badge-wait">Menyerah (${r.staging.statusSync})</span>`;
+          } else {
+            statusBadge = `<span class="badge badge-bad">Di Bawah KKM</span>`;
+          }
+        }
+
+        const safeName = r.nama.replace(/'/g, "\\'");
+        return `
+          <tr>
+            <td>${r.nisn}</td>
+            <td><strong>${r.nama}</strong></td>
+            <td>${r.mapel}</td>
+            <td>${r.tp}</td>
+            <td><strong style="color:${r.nilaiAsli < kkm ? '#dc3545' : '#166534'};">${r.nilaiAsli}</strong></td>
+            <td>${stgText}</td>
+            <td>${statusBadge}</td>
+            <td>
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-warn" style="padding:4px 8px; font-size:11.5px;"
+                  onclick="promptEditManual('${r.nisn}', '${safeName}', '${r.mapel}', '${r.tp}', ${r.nilaiAsli})">
+                  ✏️ Edit Nilai
+                </button>
+                ${r.nilaiAsli < kkm ? `
+                  <button type="button" class="btn" style="background:#fee2e2; color:#991b1b; padding:4px 8px; font-size:11.5px;"
+                    onclick="markStudentGiveUp('${r.nisn}', '${safeName}', '${r.kelas}', '${r.mapel}', '${r.tp}', ${r.nilaiAsli})">
+                    🏳️ Menyerah
+                  </button>
+                ` : ""}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function syncFilteredToMaster() {
+      const fMapel = document.getElementById("tFilterMapel").value;
+      const fTp = document.getElementById("tFilterTp").value;
+      if (!confirm(
+        `Sinkronkan nilai remedial dari Database Sementara ke Buku Nilai Asli?\n\n` +
+        `Pengaman aktif: Hanya nilai siswa yang saat ini MASIH DI BAWAH KKM (< ${teacherCache.settings.kkm}) yang akan diubah.`
+      )) return;
+
+      const res = await apiGet({
+        action: "syncToMaster",
+        password: teacherPass,
+        mapel: fMapel,
+        tp: fTp
+      });
+      alert(res.message || "Selesai.");
+      loadTeacherDashboard();
+    }
+
+    async function markStudentGiveUp(nisn, nama, kelas, mapel, tp, nilaiAsli) {
+      const inputKebijakan = prompt(
+        `Siswa "${nama}" menyerah / tidak mau mengikuti remedial (${mapel} - ${tp}, nilai awal: ${nilaiAsli}).\n\n` +
+        `Masukkan nilai akhir kebijakan (kosongkan atau ketik ${nilaiAsli} jika tetap memakai nilai awal):`,
+        String(nilaiAsli)
+      );
+      if (inputKebijakan === null) return;
+
+      const res = await apiGet({
+        action: "markGiveUp",
+        password: teacherPass,
+        nisn: nisn,
+        nama: nama,
+        kelas: kelas,
+        mapel: mapel,
+        tp: tp,
+        nilaiAsli: String(nilaiAsli),
+        nilaiKebijakan: inputKebijakan.trim()
+      });
+      alert(res.message);
+      loadTeacherDashboard();
+    }
+
+    async function promptEditManual(nisn, nama, mapel, tp, nilaiAsli) {
+      const targetChoice = prompt(
+        `Edit Manual Nilai "${nama}" (${mapel} - ${tp})\n` +
+        `Ketik 1 untuk mengubah langsung di BUKU NILAI ASLI (nilai saat ini: ${nilaiAsli})\n` +
+        `Ketik 2 untuk mengubah di DATABASE SEMENTARA:`,
+        "1"
+      );
+      if (!targetChoice) return;
+      const targetDb = targetChoice.trim() === "2" ? "SEMENTARA" : "ASLI";
+
+      const newVal = prompt(`Masukkan angka nilai baru (0 - 100):`, String(nilaiAsli));
+      if (newVal === null || newVal.trim() === "") return;
+
+      const res = await apiGet({
+        action: "manualEditScore",
+        password: teacherPass,
+        nisn: nisn,
+        nama: nama,
+        mapel: mapel,
+        tp: tp,
+        targetDb: targetDb,
+        newScore: newVal.trim()
+      });
+      alert(res.message);
+      loadTeacherDashboard();
+    }
+
+    // =========================================================================
+    // 5. IMPORT EXCEL SOAL PG & SIMPAN MATERI
+    // =========================================================================
+    function downloadRemedialTemplate() {
+      const sample = [
+        {
+          "Pertanyaan": "Contoh pertanyaan pilihan ganda remedial nomor 1...",
+          "Opsi A": "Pilihan jawaban A",
+          "Opsi B": "Pilihan jawaban B",
+          "Opsi C": "Pilihan jawaban C",
+          "Opsi D": "Pilihan jawaban D",
+          "Kunci": "B",
+          "Pembahasan": "Penjelasan mengapa jawaban B benar agar langsung dipahami siswa."
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Soal_Remedial");
+      XLSX.writeFile(wb, "Template_Soal_Remedial_PG.xlsx");
+    }
+
+    function previewExcelRemedial(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+        parsedImportSoal = rows
+          .map(r => ({
+            pertanyaan: String(r["Pertanyaan"] || r["Soal"] || "").trim(),
+            gambar: String(r["Gambar"] || r["Gambar_URL"] || "").trim(),
+            opsiA: String(r["Opsi A"] || r["Opsi_A"] || r["A"] || "").trim(),
+            opsiB: String(r["Opsi B"] || r["Opsi_B"] || r["B"] || "").trim(),
+            opsiC: String(r["Opsi C"] || r["Opsi_C"] || r["C"] || "").trim(),
+            opsiD: String(r["Opsi D"] || r["Opsi_D"] || r["D"] || "").trim(),
+            kunci: String(r["Kunci"] || r["Kunci Jawaban"] || "").trim().toUpperCase(),
+            pembahasan: String(r["Pembahasan"] || "").trim()
+          }))
+          .filter(q => q.pertanyaan && q.opsiA && q.opsiB && q.kunci);
+
+        document.getElementById("impPreviewInfo").textContent =
+          `Siap impor: ${parsedImportSoal.length} soal PG valid ditemukan.`;
+        document.getElementById("btnDoImport").disabled = parsedImportSoal.length === 0;
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function submitImportSoal() {
+      if (parsedImportSoal.length === 0) return;
+      const btn = document.getElementById("btnDoImport");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      try {
+        const res = await apiPost({
+          action: "importSoalRemedial",
+          password: teacherPass,
+          mapel: document.getElementById("impMapel").value,
+          tp: document.getElementById("impTp").value,
+          mode: document.getElementById("impMode").value,
+          questions: parsedImportSoal
+        });
+        alert(res.message);
+        parsedImportSoal = [];
+        document.getElementById("impFile").value = "";
+        document.getElementById("impPreviewInfo").textContent = "";
+      } catch (err) {
+        alert("Gagal import: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✔ Simpan Soal ke Bank_Soal_Remedial";
+      }
+    }
+
+    async function saveMateriFromTeacher() {
+      const res = await apiPost({
+        action: "saveMateri",
+        password: teacherPass,
+        mapel: document.getElementById("matMapelSel").value,
+        tp: document.getElementById("matTpSel").value,
+        judul: document.getElementById("matJudulInp").value,
+        ringkasan: document.getElementById("matRingkasanInp").value
+      });
+      alert(res.message);
+    }
+  </script>
+</body>
+</html>
