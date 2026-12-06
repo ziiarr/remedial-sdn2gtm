@@ -181,14 +181,14 @@
     <!-- 1. LOGIN SISWA DENGAN NISN -->
     <section id="secLogin" class="card login-box">
       <h2>Masuk Portal Remedial</h2>
-      <p>Ketikkan nomor <strong>NISN</strong> kamu untuk melihat daftar nilai, remedial, atau pengambilan nilai TP baru.</p>
+      <p>Ketikkan nomor <strong>NISN</strong> kamu untuk melihat daftar nilai remedial atau pengambilan nilai TP baru.</p>
       <form onsubmit="handleStudentLogin(event)">
         <input type="text" id="inpNisn" class="input-nisn" placeholder="Masukkan NISN..." required autocomplete="off" />
         <button type="submit" id="btnLoginNisn" class="btn btn-primary btn-pill">Lihat Daftar Nilai Saya</button>
       </form>
     </section>
 
-    <!-- 2. DASHBOARD DAFTAR NILAI SISWA -->
+    <!-- 2. DASHBOARD DAFTAR NILAI SISWA (HANYA < KKM & TP KOSONG) -->
     <section id="secDashboard" class="hidden">
       <div class="student-banner">
         <div>
@@ -210,7 +210,7 @@
         </button>
       </div>
 
-      <div style="margin-bottom:12px; font-size:14px; color:#334155;">
+      <div id="dashInstructionText" style="margin-bottom:12px; font-size:14px; color:#334155;">
         Pilih kartu bertanda <strong style="color:#dc3545;">Di Bawah KKM</strong> (remedial) atau <strong style="color:#0d6efd;">TP Kosong — Ambil Nilai</strong> (skor penuh sesuai hasil tes):
       </div>
       <div id="gradesGrid" class="grades-grid"></div>
@@ -650,7 +650,7 @@
     }
 
     // =========================================================================
-    // 1. LOGIN SISWA & DASHBOARD DAFTAR NILAI (REMEDIAL + TP KOSONG)
+    // 1. LOGIN SISWA & DASHBOARD DAFTAR NILAI (HANYA < KKM & TP KOSONG)
     // =========================================================================
     async function handleStudentLogin(e) {
       e.preventDefault();
@@ -667,7 +667,8 @@
         }
         studentState.profile = res.student;
         studentState.settings = res.settings;
-        studentState.grades = res.grades || [];
+        // Sembunyikan nilai yang sudah tuntas (>= KKM) agar halaman siswa tetap ringkas
+        studentState.grades = (res.grades || []).filter(g => g.isClassEmpty || g.isBelowKKM);
 
         document.getElementById("btnSwitchTeacher").classList.add("hidden");
         document.getElementById("btnLogoutAll").classList.remove("hidden");
@@ -699,19 +700,30 @@
         pendingBanner.classList.add("hidden");
       }
 
+      const instrEl = document.getElementById("dashInstructionText");
       const grid = document.getElementById("gradesGrid");
+
       if (studentState.grades.length === 0) {
-        grid.innerHTML = `<div class="card" style="grid-column:1/-1;">Belum ada data nilai yang tercatat untuk NISN ini.</div>`;
+        instrEl.classList.add("hidden");
+        grid.innerHTML = `
+          <div class="card" style="grid-column:1/-1; text-align:center; padding:32px 20px; border:1.5px solid #86efac; background:#f0fdf4;">
+            <div style="font-size:32px; margin-bottom:8px;">🎉</div>
+            <div style="font-size:17px; font-weight:800; color:#166534; margin-bottom:6px;">Semua Nilai Sudah Tuntas!</div>
+            <div style="font-size:14px; color:#15803d;">Semua nilai kamu sudah memenuhi atau di atas KKM (<strong>${kkm}</strong>), dan tidak ada TP kosong yang perlu dikerjakan saat ini.</div>
+          </div>
+        `;
         showOnlySection("secDashboard");
         return;
       }
 
+      instrEl.classList.remove("hidden");
+
       grid.innerHTML = studentState.grades.map((g, idx) => {
-        let cardCls = "tuntas";
-        let badgeHtml = `<span class="badge badge-ok">✓ Tuntas (≥ KKM)</span>`;
-        let actionHtml = `<div style="font-size:12px; color:#166534; font-weight:600;">Tidak perlu remedial</div>`;
+        let cardCls = "below";
+        let badgeHtml = "";
+        let actionHtml = "";
         let scoreText = g.nilaiAsli !== null ? g.nilaiAsli : "Kosong";
-        let scoreColor = g.isBelowKKM ? "#dc3545" : "#198754";
+        let scoreColor = g.isBelowKKM ? "#dc3545" : "#0d6efd";
 
         // KASUS 1: TP KOSONG SELURUH KELAS -> PENGAMBILAN NILAI PENUH (BUKAN BATAS KKM)
         if (g.isClassEmpty) {
@@ -733,8 +745,8 @@
               : `<button type="button" class="btn" style="width:100%; background:#e2e8f0;" disabled>Soal Belum Tersedia</button>`;
           }
         }
-        // KASUS 2: NILAI SUDAH ADA & DI BAWAH KKM -> REMEDIAL
-        else if (g.isBelowKKM) {
+        // KASUS 2: NILAI DI BAWAH KKM -> REMEDIAL
+        else {
           if (g.statusLabel === "MENYERAH_GURU") {
             cardCls = "pending-sync";
             badgeHtml = `<span class="badge badge-wait">Ditutup oleh Guru</span>`;
@@ -1132,7 +1144,7 @@
       try {
         const res = await apiGet({ action: "studentLogin", nisn: studentState.profile.nisn });
         if (res.status === "success") {
-          studentState.grades = res.grades || [];
+          studentState.grades = (res.grades || []).filter(g => g.isClassEmpty || g.isBelowKKM);
         }
       } catch (e) {}
       renderStudentDashboard();
