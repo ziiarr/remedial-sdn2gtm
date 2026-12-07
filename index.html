@@ -533,13 +533,22 @@
       answerLocked: false,
       answers: {},
       correctCount: 0,
+      sessionToken: "",
       activePendingPayload: null
     };
 
     let readTimer = null;
     let teacherPass = "";
+    let teacherSessionToken = "";
     let teacherCache = { settings: {}, students: [], mapelList: [], records: [] };
     let parsedImportSoal = [];
+
+    function teacherPayload(payload) {
+      if (!teacherSessionToken) {
+        throw new Error("Sesi guru tidak ditemukan atau telah berakhir. Silakan login kembali.");
+      }
+      return { ...payload, teacherToken: teacherSessionToken };
+    }
 
     function apiJsonp(paramsObj) {
       return new Promise((resolve, reject) => {
@@ -587,13 +596,15 @@
       }
     }
 
-    async function apiPost(payload) {
+    async function apiPost(payload, options = {}) {
       if (!navigator.onLine) {
         throw new Error("Perangkat sedang offline / tidak terhubung ke internet.");
       }
+      const allowJsonpFallback = options.allowJsonpFallback !== false;
+      let timer;
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 18000);
+        timer = setTimeout(() => controller.abort(), 18000);
         const res = await fetch(GAS_REMEDIAL_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -602,8 +613,15 @@
           body: JSON.stringify(payload)
         });
         clearTimeout(timer);
+        if (!res.ok) throw new Error("Server merespons HTTP " + res.status + ".");
         return await res.json();
       } catch (e) {
+        clearTimeout(timer);
+        // Password guru tidak pernah dikirim melalui URL/JSONP.
+        if (!allowJsonpFallback) {
+          throw new Error("Permintaan POST gagal. Password tidak dikirim melalui URL. Silakan periksa koneksi lalu coba lagi. Detail: " + e.message);
+        }
+        // Fallback JSONP dipertahankan untuk kompatibilitas koneksi Apps Script.
         return await apiJsonp({ action: payload.action, data: JSON.stringify(payload) });
       }
     }
@@ -666,6 +684,9 @@
           return;
         }
         studentState.profile = res.student;
+        studentState.sessionToken = "";
+        studentState.selectedGrade = null;
+        studentState.questions = [];
         studentState.settings = res.settings;
         // Sembunyikan nilai yang sudah tuntas (>= KKM) agar halaman siswa tetap ringkas
         studentState.grades = (res.grades || []).filter(g => g.isClassEmpty || g.isBelowKKM);
@@ -805,7 +826,14 @@
           return;
         }
 
-        studentState.questions = res.questions;
+        if (!res.sessionToken) {
+          throw new Error("Server tidak memberikan token sesi. Silakan coba mulai remedial kembali.");
+        }
+        studentState.sessionToken = res.sessionToken;
+        studentState.questions = res.questions || [];
+        if (!studentState.questions.length) {
+          throw new Error("Soal remedial tidak tersedia untuk sesi ini.");
+        }
         const durasiDetik = Number(res.durasiBaca) || 180;
 
         document.getElementById("matJudul").textContent = res.materi.judul;
@@ -933,10 +961,15 @@
       btnCheck.textContent = "Memeriksa...";
 
       try {
-        const res = await apiGet({
+        if (!studentState.sessionToken) {
+          throw new Error("Token sesi tidak ditemukan. Silakan mulai remedial kembali.");
+        }
+        const res = await apiPost({
           action: "checkAnswer",
+          sessionToken: studentState.sessionToken,
           soalId: q.id,
-          jawaban: studentState.selectedOption
+          jawaban: studentState.selectedOption,
+          questionIndex: studentState.currentIndex
         });
 
         if (res.status !== "success") {
@@ -998,8 +1031,14 @@
       const kkm = Number(studentState.settings.kkm) || 75;
       const localTargetScore = g.isClassEmpty ? localRawScore : Math.min(kkm, localRawScore);
 
+      if (!studentState.sessionToken) {
+        alert("Token sesi tidak ditemukan atau sudah berakhir. Silakan mulai remedial kembali.");
+        return;
+      }
+
       const payload = {
         action: "submitRemedialAttempt",
+        sessionToken: studentState.sessionToken,
         submissionId: `SUB-${studentState.profile.nisn}-${Date.now().toString(36).toUpperCase()}`,
         nisn: studentState.profile.nisn,
         nama: studentState.profile.nama,
@@ -1174,11 +1213,18 @@
 
     async function loadTeacherDashboard() {
       try {
-        const res = await apiGet({ action: "teacherLogin", password: teacherPass });
+        const res = await apiPost(
+          { action: "teacherLogin", password: teacherPass },
+          { allowJsonpFallback: false }
+        );
         if (res.status !== "success") {
           alert(res.message || "Password guru salah.");
           return false;
         }
+        if (!res.teacherToken) {
+          throw new Error("Server tidak memberikan token sesi guru. Silakan login kembali.");
+        }
+        teacherSessionToken = res.teacherToken;
         teacherCache = res;
         document.getElementById("tSetKkm").value = res.settings.kkm;
         document.getElementById("tSetDurasi").value = res.settings.durasiBaca;
@@ -1386,11 +1432,10 @@
       btn.textContent = "Menyimpan NISN...";
 
       try {
-        const res = await apiPost({
+        const res = await apiPost(teacherPayload({
           action: "saveStudentNisnBatch",
-          password: teacherPass,
           updates: updates
-        });
+        }));
         alert(res.message || "Selesai.");
         loadTeacherDashboard();
       } catch (err) {
@@ -1434,13 +1479,12 @@
       const durasi = document.getElementById("tSetDurasi").value;
       const jumlah = document.getElementById("tSetJumlah").value;
 
-      const res = await apiGet({
+      const res = await apiPost(teacherPayload({
         action: "updateSettings",
-        password: teacherPass,
         kkm: kkm,
         durasiBaca: durasi,
         jumlahSoal: jumlah
-      });
+      }));
       if (res.status === "success") {
         alert("✅ " + res.message);
         loadTeacherDashboard();
@@ -1552,12 +1596,11 @@
         `3. Nilai yang sudah tuntas (≥ KKM) tetap aman tidak berubah.`
       )) return;
 
-      const res = await apiGet({
+      const res = await apiPost(teacherPayload({
         action: "syncToMaster",
-        password: teacherPass,
         mapel: fMapel,
         tp: fTp
-      });
+      }));
       alert(res.message || "Selesai.");
       loadTeacherDashboard();
     }
@@ -1571,9 +1614,8 @@
       );
       if (inputKebijakan === null) return;
 
-      const res = await apiGet({
+      const res = await apiPost(teacherPayload({
         action: "markGiveUp",
-        password: teacherPass,
         nisn: nisn,
         nama: nama,
         kelas: kelas,
@@ -1581,7 +1623,7 @@
         tp: tp,
         nilaiAsli: String(defaultScore),
         nilaiKebijakan: inputKebijakan.trim()
-      });
+      }));
       alert(res.message);
       loadTeacherDashboard();
     }
@@ -1600,16 +1642,15 @@
       const newVal = prompt(`Masukkan angka nilai baru (0 - 100):`, nilaiAsli === null ? "" : String(nilaiAsli));
       if (newVal === null || newVal.trim() === "") return;
 
-      const res = await apiGet({
+      const res = await apiPost(teacherPayload({
         action: "manualEditScore",
-        password: teacherPass,
         nisn: nisn,
         nama: nama,
         mapel: mapel,
         tp: tp,
         targetDb: targetDb,
         newScore: newVal.trim()
-      });
+      }));
       alert(res.message);
       loadTeacherDashboard();
     }
@@ -1707,14 +1748,13 @@
       btn.textContent = "Menyimpan...";
 
       try {
-        const res = await apiPost({
+        const res = await apiPost(teacherPayload({
           action: "importSoalRemedial",
-          password: teacherPass,
           mapel: document.getElementById("impMapel").value,
           tp: document.getElementById("impTp").value,
           mode: document.getElementById("impMode").value,
           questions: parsedImportSoal
-        });
+        }));
         alert(res.message);
         parsedImportSoal = [];
         document.getElementById("impFile").value = "";
@@ -1729,14 +1769,13 @@
     }
 
     async function saveMateriFromTeacher() {
-      const res = await apiPost({
+      const res = await apiPost(teacherPayload({
         action: "saveMateri",
-        password: teacherPass,
         mapel: document.getElementById("matMapelSel").value,
         tp: document.getElementById("matTpSel").value,
         judul: document.getElementById("matJudulInp").value,
         ringkasan: document.getElementById("matRingkasanInp").value
-      });
+      }));
       alert(res.message);
       loadTeacherDashboard();
     }
